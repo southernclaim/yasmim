@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minha Vivi • Stray Kids</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Montserrat, Cinzel & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@300;400;500;600;700&family=Montserrat:ital,wght@0,700;0,800;0,900;1,800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Montserrat', 'sans-serif'],
+                        serif: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        skz: {
+                            black: '#09090B',
+                            dark: '#121216',
+                            card: '#18181D',
+                            red: '#E11D48',
+                            crimson: '#9F1239',
+                            gold: '#F59E0B',
+                            lightgold: '#FDE68A'
+                        }
+                    },
+                    animation: {
+                        'spin-slow': 'spin 24s linear infinite',
+                        'spin-reverse-slow': 'spin-reverse 18s linear infinite',
+                        'pulse-glow': 'pulseGlow 3s ease-in-out infinite',
+                        'float': 'float 4s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        'spin-reverse': {
+                            '0%': { transform: 'rotate(360deg)' },
+                            '100%': { transform: 'rotate(0deg)' },
+                        },
+                        pulseGlow: {
+                            '0%, 100%': { opacity: 0.7, transform: 'scale(1)' },
+                            '50%': { opacity: 1, transform: 'scale(1.04)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #09090B;
+            color: #F4F4F5;
+            overflow-x: hidden;
+        }
+
+        @media (max-width: 640px) {
+            #hero {
+                min-height: 100vh;
+                min-height: 100svh;
+                padding-top: 6rem;
+            }
+
+            #photocards-grid > div {
+                height: min(420px, 112vw);
+                min-height: 300px;
+            }
+
+            #mission > div {
+                padding: 1.25rem;
+            }
+
+            #secret-final-box .flex.items-center.justify-between {
+                align-items: flex-start;
+                gap: 0.75rem;
+                flex-wrap: wrap;
+            }
+
+        }
+
+        @media (max-width: 380px) {
+            header {
+                padding-left: 0.625rem;
+                padding-right: 0.625rem;
+            }
+
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09090B;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #E11D48;
+            border-radius: 9999px;
+        }
+
+        /* 3D Photocard Flip Utilities */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        /* Holographic Sheen Effect on Photocards */
+        .holo-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                125deg,
+                rgba(255, 255, 255, 0) 20%,
+                rgba(225, 29, 72, 0.18) 40%,
+                rgba(245, 158, 11, 0.22) 50%,
+                rgba(255, 255, 255, 0) 70%
+            );
+            pointer-events: none;
+            border-radius: inherit;
+            mix-blend-mode: screen;
+        }
+
+        /* Confetti / Heart Rain */
+        @keyframes fallDown {
+            0% {
+                transform: translateY(-10vh) rotate(0deg) scale(0.8);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(110vh) rotate(360deg) scale(1.1);
+                opacity: 0;
+            }
+        }
+        .falling-particle {
+            position: fixed;
+            top: -50px;
+            z-index: 9999;
+            pointer-events: none;
+            animation: fallDown linear forwards;
+        }
+
+        /* Subtle Grid Background */
+        .bg-skz-grid {
+            background-size: 40px 40px;
+            background-image: 
+                linear-gradient(to right, rgba(225, 29, 72, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(225, 29, 72, 0.06) 1px, transparent 1px);
+        }
+    </style>
+</head>
+<body class="bg-skz-black text-zinc-100 antialiased selection:bg-skz-red selection:text-white">
+
+    <!-- Particle Starfield Canvas -->
+    <canvas id="starfield" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- Floating Top Navigation -->
+    <header class="fixed top-0 left-0 right-0 z-40 px-4 py-3 backdrop-blur-md bg-skz-black/75 border-b border-white/10">
+        <div class="max-w-5xl mx-auto flex items-center justify-between">
+            <a href="#hero" class="flex items-center gap-2.5 group">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-skz-red to-skz-gold p-[1.5px] shadow-lg shadow-skz-red/30">
+                    <div class="w-full h-full bg-skz-black rounded-full flex items-center justify-center">
+                        <i data-lucide="compass" class="w-4 h-4 text-skz-red group-hover:rotate-90 transition-transform duration-500"></i>
+                    </div>
+                </div>
+                <span class="font-display font-black tracking-wider text-sm sm:text-base uppercase">
+                    SKZ <span class="text-skz-red">×</span> <span id="nav-her-name" class="text-amber-300">VIVI</span>
+                </span>
+            </a>
+
+            <nav class="hidden md:flex items-center gap-5 text-xs font-semibold uppercase tracking-widest text-zinc-400">
+                    <a href="#photocards" class="hover:text-skz-red transition-colors">Photocards</a>
+                    <a href="#letters" class="hover:text-skz-red transition-colors">Cartas</a>
+                    <a href="#mission" class="hover:text-skz-red transition-colors">Missão 143</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ==========================================
+         1. HERO SECTION (COMPASS & UNIVERSE)
+    =========================================== -->
+    <section id="hero" class="relative min-h-screen flex flex-col items-center justify-center px-4 pt-20 pb-12 text-center bg-skz-grid z-10">
+        <!-- Ambient Red/Gold Glow -->
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] sm:w-[500px] h-[300px] sm:h-[500px] bg-skz-red/15 rounded-full blur-[110px] pointer-events-none"></div>
+
+        <!-- Animated SKZ Compass SVG -->
+        <div class="relative w-44 h-44 sm:w-56 sm:h-56 mb-8 flex items-center justify-center animate-float">
+            <!-- Outer Rotating Ring -->
+            <svg viewBox="0 0 200 200" class="w-full h-full animate-spin-slow drop-shadow-[0_0_20px_rgba(225,29,72,0.5)]">
+                <circle cx="100" cy="100" r="92" fill="none" stroke="rgba(225, 29, 72, 0.35)" stroke-width="1.5" stroke-dasharray="6 6" />
+                <circle cx="100" cy="100" r="82" fill="none" stroke="rgba(245, 158, 11, 0.45)" stroke-width="1" />
+                <!-- Cardinal Letters -->
+                <text x="100" y="22" text-anchor="middle" fill="#F59E0B" font-size="10" font-weight="bold" font-family="Montserrat">N</text>
+                <text x="100" y="185" text-anchor="middle" fill="#E11D48" font-size="10" font-weight="bold" font-family="Montserrat">S</text>
+                <text x="180" y="103" text-anchor="middle" fill="#F4F4F5" font-size="10" font-weight="bold" font-family="Montserrat">E</text>
+                <text x="20" y="103" text-anchor="middle" fill="#F4F4F5" font-size="10" font-weight="bold" font-family="Montserrat">W</text>
+            </svg>
+
+            <!-- Inner Compass Star Needle -->
+            <svg viewBox="0 0 200 200" class="absolute inset-0 w-full h-full animate-spin-reverse-slow">
+                <!-- 4-Point Main Star -->
+                <polygon points="100,25 114,86 175,100 114,114 100,175 86,114 25,100 86,86" fill="url(#compassGrad)" opacity="0.9" />
+                <!-- Diagonal Points -->
+                <polygon points="100,50 108,92 150,100 108,108 100,150 92,108 50,100 92,92" fill="#09090B" transform="rotate(45 100 100)" />
+                <polygon points="100,55 106,94 145,100 106,106 100,145 94,106 55,100 94,94" fill="#F59E0B" transform="rotate(45 100 100)" opacity="0.8" />
+                <defs>
+                    <linearGradient id="compassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#E11D48" />
+                        <stop offset="50%" stop-color="#9F1239" />
+                        <stop offset="100%" stop-color="#F59E0B" />
+                    </linearGradient>
+                </defs>
+            </svg>
+
+            <!-- Center Heart / Core -->
+            <div class="absolute w-12 h-12 rounded-full bg-skz-black border-2 border-skz-gold flex items-center justify-center shadow-inner">
+                <span class="font-display font-black text-xs text-skz-red tracking-tighter">143</span>
+            </div>
+        </div>
+
+        <!-- Subtitle Badge -->
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-skz-red/15 border border-skz-red/40 text-skz-red text-xs font-bold tracking-[0.2em] uppercase mb-5">
+            <span class="w-2 h-2 rounded-full bg-skz-red animate-ping"></span>
+            <span id="hero-badge">UM PRESENTE PRA MINHA VIVI • 143</span>
+        </div>
+
+        <!-- Main Title -->
+        <h1 id="hero-title" class="font-display font-black text-4xl sm:text-6xl md:text-7xl uppercase tracking-tight leading-none max-w-4xl mb-4 bg-gradient-to-r from-white via-zinc-100 to-amber-200 bg-clip-text text-transparent">
+            Minha Vivi
+        </h1>
+
+        <!-- Subtitle / Intro -->
+        <p id="hero-subtitle" class="text-zinc-300 text-base sm:text-lg max-w-xl mx-auto leading-relaxed mb-8 font-light">
+            Fiz esse cantinho pensando em você, com carinho. Espero que goste! — Iago
+        </p>
+
+        <!-- CTA Buttons -->
+        <div class="flex flex-col sm:flex-row items-center gap-4">
+            <a href="#photocards" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-skz-red to-rose-700 hover:from-rose-500 hover:to-skz-red text-white font-display font-bold text-sm uppercase tracking-wider shadow-lg shadow-skz-red/35 transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2">
+                <span>Ver o que preparei</span>
+                <i data-lucide="arrow-down-right" class="w-4 h-4"></i>
+            </a>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         2. PHOTOCARDS GALLERY (3D FLIP)
+    =========================================== -->
+    <section id="photocards" class="relative py-20 px-4 z-10 max-w-5xl mx-auto">
+        <div class="text-center mb-12">
+            <span class="text-xs font-bold uppercase tracking-[0.25em] text-skz-gold">UM CANTINHO PRA VOCÊ</span>
+            <h2 class="font-display font-black text-3xl sm:text-4xl uppercase mt-2">
+                Coleção de <span class="text-skz-red">Photocards</span>
+            </h2>
+            <p class="text-zinc-400 text-sm sm:text-base mt-2 max-w-md mx-auto">
+                Toque em cada card para virar e revelar a mensagem secreta no verso.
+            </p>
+        </div>
+
+        <!-- Grid of 3D Photocards -->
+        <div id="photocards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
+            <!-- Populated dynamically via JS -->
+        </div>
+    </section>
+
+    <!-- ==========================================
+         3. PERSONAL NOTE & MISSION LETTERS
+    =========================================== -->
+    <section id="letters" class="relative py-20 px-4 z-10 max-w-5xl mx-auto">
+        <!-- Personal Message Card -->
+        <div class="rounded-3xl bg-gradient-to-r from-rose-950/50 via-skz-card to-amber-950/30 border border-skz-red/30 p-6 sm:p-8 text-center mb-16 shadow-xl">
+            <span class="text-xs font-bold uppercase tracking-[0.25em] text-amber-300">143 • UM RECADO PRA VOCÊ</span>
+            <h3 class="font-display font-extrabold text-xl sm:text-2xl text-white mt-2">
+                Esse site é meu jeito de dizer que lembrei de você.
+            </h3>
+            <p class="text-zinc-300 text-sm mt-3">Fiz tudo com carinho. Espero que goste!</p>
+        </div>
+
+        <!-- Envelopes / Mission Files -->
+        <div class="text-center mb-10">
+            <span class="text-xs font-bold uppercase tracking-[0.25em] text-skz-red">UM RECADO PRA VIVI</span>
+            <h2 class="font-display font-black text-3xl sm:text-4xl uppercase mt-2">
+                Alguns <span class="text-amber-300">recadinhos</span>
+            </h2>
+            <p class="text-zinc-400 text-sm mt-2">Toque em cada envelope para ler a mensagem.</p>
+        </div>
+
+        <div id="letters-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Populated via JS -->
+        </div>
+    </section>
+
+    <!-- ==========================================
+         5. INTERACTIVE MINI-GAME: COMPASS UNLOCK
+    =========================================== -->
+    <section id="mission" class="relative py-20 px-4 z-10 max-w-3xl mx-auto text-center">
+        <div class="rounded-3xl bg-skz-card border border-skz-gold/30 p-6 sm:p-10 shadow-2xl relative overflow-hidden">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-skz-red/20 text-skz-red text-xs font-bold uppercase tracking-widest mb-3">
+                <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                <span>Missão Final • Código 143</span>
+            </div>
+            <h2 class="font-display font-black text-2xl sm:text-4xl uppercase text-white mb-2">
+                Desbloqueie a Mensagem Secreta
+            </h2>
+            <p class="text-zinc-400 text-sm sm:text-base mb-8 max-w-lg mx-auto">
+                Toque nos <strong class="text-amber-300">4 pontos da bússola</strong> abaixo na ordem certa (ou acenda todas as estrelas) para revelar a declaração final!
+            </p>
+
+            <!-- 4 Interactive Compass Nodes -->
+            <div id="compass-nodes" class="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-lg mx-auto mb-8">
+                <button onclick="activateNode(0)" id="node-0" class="node-btn p-5 rounded-2xl bg-black/60 border border-white/15 hover:border-skz-red flex flex-col items-center gap-2 transition-all active:scale-95">
+                    <span class="text-2xl">🐺</span>
+                    <span class="font-display font-bold text-xs tracking-wider text-zinc-300">NORTE • 1</span>
+                </button>
+                <button onclick="activateNode(1)" id="node-1" class="node-btn p-5 rounded-2xl bg-black/60 border border-white/15 hover:border-skz-red flex flex-col items-center gap-2 transition-all active:scale-95">
+                    <span class="text-2xl">🧭</span>
+                    <span class="font-display font-bold text-xs tracking-wider text-zinc-300">LESTE • 4</span>
+                </button>
+                <button onclick="activateNode(2)" id="node-2" class="node-btn p-5 rounded-2xl bg-black/60 border border-white/15 hover:border-skz-red flex flex-col items-center gap-2 transition-all active:scale-95">
+                    <span class="text-2xl">❤️‍🔥</span>
+                    <span class="font-display font-bold text-xs tracking-wider text-zinc-300">SUL • 3</span>
+                </button>
+                <button onclick="activateNode(3)" id="node-3" class="node-btn p-5 rounded-2xl bg-black/60 border border-white/15 hover:border-skz-red flex flex-col items-center gap-2 transition-all active:scale-95">
+                    <span class="text-2xl">👑</span>
+                    <span class="font-display font-bold text-xs tracking-wider text-zinc-300">OESTE • STAY</span>
+                </button>
+            </div>
+
+            <!-- Progress Indicator -->
+            <div class="w-full max-w-xs mx-auto bg-black/70 h-2.5 rounded-full overflow-hidden mb-6 border border-white/10">
+                <div id="mission-progress" class="h-full bg-gradient-to-r from-skz-red to-amber-400 w-0 transition-all duration-500"></div>
+            </div>
+
+            <!-- Secret Unlocked Letter Box -->
+            <div id="secret-final-box" class="hidden text-left p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-rose-950/80 via-black to-amber-950/40 border-2 border-amber-400/60 shadow-2xl animate-fade-in">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="font-display font-black text-xs uppercase tracking-widest text-amber-300">                    ★ UMA MENSAGEM PRA MINHA VIVI ★</span>
+                    <button onclick="triggerHeartRain()" class="text-xs px-3 py-1 rounded-full bg-skz-red text-white font-bold hover:bg-rose-500 transition">
+                        Mais Corações ♥
+                    </button>
+                </div>
+                <h3 id="final-letter-title" class="font-serif text-2xl sm:text-3xl font-bold text-white mb-4">
+                    Gosto muito de você, minha Vivi.
+                </h3>
+                <p id="final-letter-body" class="text-zinc-200 text-sm sm:text-base leading-relaxed whitespace-pre-line">
+                    Vivi,
+
+                    Te conhecer foi a melhor coisa que aconteceu no meu ano. Você me encanta com seu jeito, com seu sorriso e com a forma como se anima falando das coisas que ama. Desde que te conheci, meus dias ficaram mais leves, e eu sempre acabo pensando em você.
+
+                    Gosto muito de você. Não vejo a hora de viver mais momentos ao seu lado e de sermos um do outro. Fiz esse site como um jeito de te mostrar o quanto você é especial pra mim — e deixei um pouquinho de Stray Kids, porque sei que você gosta.
+
+                    Com carinho,
+                    Iago..
+                </p>
+                <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-amber-300 font-semibold">
+                    <span>Com carinho, <span id="sender-name-display">Iago</span></span>
+                    <span>143 • I LOVE YOU</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="relative z-10 py-10 px-4 text-center border-t border-white/10 text-zinc-500 text-xs">
+        <p class="font-display font-bold tracking-widest uppercase text-zinc-400 mb-1">
+            STRAY KIDS EVERYWHERE ALL AROUND THE WORLD • YOU MAKE ME STAY
+        </p>
+        <p>Feito por Iago, especialmente pra minha <span class="her-name-inline text-skz-red font-semibold">Vivi</span>.</p>
+    </footer>
+
+    <!-- ==========================================
+         LETTER READER MODAL
+    =========================================== -->
+    <div id="letter-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div onclick="closeLetterModal()" class="absolute inset-0 bg-black/85 backdrop-blur-sm"></div>
+        <div class="relative w-full max-w-md rounded-3xl bg-skz-card border border-skz-gold/40 p-6 sm:p-8 shadow-2xl z-10">
+            <div class="flex items-center justify-between mb-4">
+                <span id="modal-letter-tag" class="px-3 py-1 rounded-full bg-skz-red/20 text-skz-red text-xs font-bold uppercase tracking-widest">MISSION #01</span>
+                <button onclick="closeLetterModal()" class="p-1.5 rounded-full bg-white/10 text-zinc-300 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <h3 id="modal-letter-title" class="font-display font-black text-2xl text-white mb-3">Título</h3>
+            <p id="modal-letter-content" class="text-zinc-300 text-sm sm:text-base leading-relaxed whitespace-pre-line mb-6">Conteúdo</p>
+            <button onclick="closeLetterModal()" class="w-full py-3 rounded-xl bg-skz-red text-white font-bold text-xs uppercase tracking-wider">
+                Guardar no Coração ♥
+            </button>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         APPLICATION LOGIC & STATE
+    =========================================== -->
+    <script id="app-state-script">
+        const DEFAULT_DATA = {
+            herName: "Vivi",
+            senderName: "Iago",
+            heroTitle: "Minha Vivi",
+            heroSubtitle: "Fiz esse cantinho pensando em você, com carinho. Espero que goste! — Iago",
+            cards: [
+                {
+                    id: 1,
+                    title: "ESSE SORRISO",
+                    tag: "VER. A • RARE",
+                    image: "sorriso.png",
+                    message: "Seu sorriso deixa qualquer foto ainda mais bonita, Vivi."
+                },
+                {
+                    id: 2,
+                    title: "SEU JEITO",
+                    tag: "VER. B • LIMITED",
+                    image: "Jeito.png",
+                    message: "Gosto do seu jeito e das conversas que começam do nada."
+                },
+                {
+                    id: 3,
+                    title: "SÓ PRA VOCÊ",
+                    tag: "VER. C • SPECIAL",
+                    image: "soparavoce.png",
+                    message: "Você tem um lugar especial no meu coração. — Iago"
+                }
+            ],
+            letters: [
+                {
+                    tag: "RECADO 01",
+                    title: "O seu jeito",
+                    preview: "Uma coisa que eu gosto em você...",
+                    content: "Gosto do seu jeito e de como você se anima com as coisas que ama. Você é muito especial pra mim."
+                },
+                {
+                    tag: "RECADO 02",
+                    title: "Só queria te dizer",
+                    preview: "Um carinho no meio do seu dia...",
+                    content: "Adoro conversar com você e torço pra que seu dia termine com um sorriso. Espero que esse site também te faça sorrir."
+                },
+                {
+                    tag: "RECADO 03",
+                    title: "Um toque de Stray Kids",
+                    preview: "Não podia faltar uma referência...",
+                    content: "Sei que você gosta de Stray Kids, então deixei um pouquinho deles pelo site. Mas esse recado é meu: gosto muito de você, Vivi. — Iago"
+                }
+            ],
+            finalTitle: "Gosto muito de você, minha Vivi.",
+            finalBody: "Vivi,\n\nTe conhecer foi a melhor coisa que aconteceu no meu ano. Você me encanta com seu jeito, com seu sorriso e com a forma como se anima falando das coisas que ama. Desde que te conheci, meus dias ficaram mais leves, e eu sempre acabo pensando em você.\n\nGosto muito de você. Não vejo a hora de viver mais momentos ao seu lado e de sermos um do outro. Fiz esse site como um jeito de te mostrar o quanto você é especial pra mim — e deixei um pouquinho de Stray Kids, porque sei que você gosta.\n\nCom carinho,\nIago."
+        };
+
+        const state = DEFAULT_DATA;
+        let activatedNodes = new Set();
+
+        // ==========================================
+        // RENDERING UI
+        // ==========================================
+        function renderAll() {
+            // Update texts
+            document.getElementById('nav-her-name').textContent = state.herName || 'STAY';
+            document.getElementById('hero-title').textContent = state.heroTitle;
+            document.getElementById('hero-subtitle').textContent = state.heroSubtitle;
+            document.getElementById('sender-name-display').textContent = state.senderName;
+            document.getElementById('final-letter-title').textContent = state.finalTitle;
+            document.getElementById('final-letter-body').textContent = state.finalBody;
+
+            document.querySelectorAll('.her-name-inline').forEach(el => {
+                el.textContent = state.herName;
+            });
+
+            renderPhotocards();
+            renderLetters();
+            lucide.createIcons();
+        }
+
+        function renderPhotocards() {
+            const grid = document.getElementById('photocards-grid');
+            grid.innerHTML = '';
+
+            state.cards.forEach((card, index) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'perspective-1000 h-[420px] cursor-pointer group';
+                wrapper.onclick = () => {
+                    const inner = wrapper.querySelector('.card-inner');
+                    inner.classList.toggle('rotate-y-180');
+                };
+
+                wrapper.innerHTML = `
+                    <div class="card-inner relative w-full h-full transition-transform duration-700 transform-style-3d">
+                        <!-- FRONT OF PHOTOCARD -->
+                        <div class="absolute inset-0 backface-hidden rounded-3xl bg-skz-card border-2 border-white/15 group-hover:border-skz-red/70 p-3.5 flex flex-col shadow-2xl holo-card transition-colors">
+                            <div class="flex items-center justify-between text-[10px] font-display font-bold tracking-widest text-zinc-400 mb-2 px-1">
+                                <span class="text-skz-red">${card.tag || 'SKZ • STAY'}</span>
+                                <span>#${String(index + 1).padStart(2, '0')}</span>
+                            </div>
+                            <div class="relative flex-1 rounded-2xl overflow-hidden bg-zinc-900">
+                                <img src="${card.image}" alt="${card.title}" onerror="this.src='https://placehold.co/600x800/18181D/E11D48?text=STAY+PHOTO'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                <div class="absolute bottom-2 right-2 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md text-[10px] font-semibold text-amber-300 flex items-center gap-1">
+                                    <i data-lucide="rotate-cw" class="w-3 h-3"></i> Virar
+                                </div>
+                            </div>
+                            <div class="pt-3 pb-1 px-1 flex items-center justify-between">
+                                <h3 class="font-display font-black text-base uppercase tracking-wide text-white">${card.title}</h3>
+                                <span class="text-skz-red text-sm">♥</span>
+                            </div>
+                        </div>
+
+                        <!-- BACK OF PHOTOCARD -->
+                        <div class="absolute inset-0 backface-hidden rotate-y-180 rounded-3xl bg-gradient-to-br from-rose-950 via-skz-card to-black border-2 border-skz-gold/50 p-6 flex flex-col justify-between text-center shadow-2xl">
+                            <div class="flex items-center justify-between text-xs font-display font-bold text-amber-300">
+                                <span>SECRET MESSAGE</span>
+                                <i data-lucide="compass" class="w-4 h-4 text-skz-red"></i>
+                            </div>
+                            <div class="my-auto">
+                                <div class="w-10 h-10 mx-auto mb-4 rounded-full bg-skz-red/20 border border-skz-red flex items-center justify-center text-skz-red font-display font-black text-xs">
+                                    143
+                                </div>
+                                <p class="text-zinc-100 text-base leading-relaxed font-medium italic">
+                                    "${card.message}"
+                                </p>
+                            </div>
+                            <div class="text-[11px] uppercase tracking-widest text-zinc-400 font-semibold">
+                                Pra minha ${state.herName} • com carinho, Iago
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(wrapper);
+            });
+        }
+
+        function renderLetters() {
+            const grid = document.getElementById('letters-grid');
+            grid.innerHTML = '';
+            state.letters.forEach((letter, idx) => {
+                const card = document.createElement('div');
+                card.className = 'group rounded-3xl bg-skz-card hover:bg-zinc-900 border border-white/10 hover:border-skz-red/60 p-6 cursor-pointer transition-all hover:-translate-y-1 shadow-xl flex flex-col justify-between';
+                card.onclick = () => openLetterModal(idx);
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-[10px] font-display font-bold uppercase tracking-widest text-skz-red">${letter.tag}</span>
+                            <div class="w-9 h-9 rounded-xl bg-skz-red/15 text-skz-red flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <i data-lucide="mail-open" class="w-4 h-4"></i>
+                            </div>
+                        </div>
+                        <h3 class="font-display font-bold text-lg text-white mb-2">${letter.title}</h3>
+                        <p class="text-zinc-400 text-sm line-clamp-2">${letter.preview}</p>
+                    </div>
+                    <div class="mt-6 pt-3 border-t border-white/5 flex items-center gap-1.5 text-xs font-bold text-amber-300">
+                        <span>Ler declaração</span>
+                        <i data-lucide="chevron-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // LETTERS MODAL
+        // ==========================================
+        function openLetterModal(idx) {
+            const letter = state.letters[idx];
+            document.getElementById('modal-letter-tag').textContent = letter.tag;
+            document.getElementById('modal-letter-title').textContent = letter.title;
+            document.getElementById('modal-letter-content').textContent = letter.content;
+            document.getElementById('letter-modal').classList.remove('hidden');
+        }
+
+        function closeLetterModal() {
+            document.getElementById('letter-modal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // COMPASS MINI-GAME & HEART RAIN
+        // ==========================================
+        function activateNode(idx) {
+            const btn = document.getElementById(`node-${idx}`);
+            if (!activatedNodes.has(idx)) {
+                activatedNodes.add(idx);
+                btn.classList.remove('bg-black/60', 'border-white/15');
+                btn.classList.add('bg-skz-red/25', 'border-amber-400', 'shadow-lg', 'shadow-skz-red/30');
+            }
+
+            const pct = (activatedNodes.size / 4) * 100;
+            document.getElementById('mission-progress').style.width = `${pct}%`;
+
+            if (activatedNodes.size === 4) {
+                const box = document.getElementById('secret-final-box');
+                if (box.classList.contains('hidden')) {
+                    box.classList.remove('hidden');
+                    triggerHeartRain();
+                }
+            }
+        }
+
+        function triggerHeartRain() {
+            const symbols = ['❤️', '🖤', '🧭', '✨', '143', '💖'];
+            for (let i = 0; i < 38; i++) {
+                const el = document.createElement('div');
+                el.className = 'falling-particle font-display font-black text-skz-red select-none';
+                el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.fontSize = (Math.random() * 16 + 14) + 'px';
+                el.style.animationDuration = (Math.random() * 2.5 + 2.2) + 's';
+                el.style.animationDelay = (Math.random() * 0.8) + 's';
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 5500);
+            }
+        }
+
+        // ==========================================
+        // STARFIELD PARTICLE CANVAS
+        // ==========================================
+        function initStarfield() {
+            const canvas = document.getElementById('starfield');
+            const ctx = canvas.getContext('2d');
+            let stars = [];
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                stars = Array.from({ length: 75 }, () => ({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    r: Math.random() * 1.8 + 0.4,
+                    speed: Math.random() * 0.35 + 0.1,
+                    color: Math.random() > 0.75 ? '#E11D48' : (Math.random() > 0.5 ? '#F59E0B' : '#FFFFFF'),
+                    alpha: Math.random() * 0.8 + 0.2
+                }));
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                stars.forEach(s => {
+                    s.y -= s.speed;
+                    if (s.y < 0) {
+                        s.y = canvas.height;
+                        s.x = Math.random() * canvas.width;
+                    }
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fillStyle = s.color;
+                    ctx.globalAlpha = s.alpha;
+                    ctx.fill();
+                });
+                requestAnimationFrame(animate);
+            }
+
+            window.addEventListener('resize', resize);
+            resize();
+            animate();
+        }
+
+        // Initialize on Window Load
+        window.onload = function() {
+            renderAll();
+            initStarfield();
+        };
+    </script>
+</body>
+</html>
